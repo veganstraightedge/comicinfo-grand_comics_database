@@ -2,6 +2,7 @@ require 'comicinfo'
 require 'uri'
 require_relative 'grand_comics_database/client'
 require_relative 'grand_comics_database/errors'
+require_relative 'grand_comics_database/found_issue'
 require_relative 'grand_comics_database/series_name'
 require_relative 'grand_comics_database/version'
 
@@ -46,6 +47,16 @@ module ComicInfo
       matches = found.filter_map { match_for it }
 
       issue.rank matches
+    end
+
+    # Everything the GCD knows about the match's issue, as a ComicInfo::Issue
+    def issue match
+      id = Integer match.id, 10, exception: false
+      raise InvalidIssueIDError, match.id unless id
+
+      found = client.issue id
+
+      FoundIssue.new(id:, issue: found).to_issue
     end
 
     private

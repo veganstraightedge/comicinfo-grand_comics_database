@@ -66,4 +66,49 @@ RSpec.describe ComicInfo::GrandComicsDatabase do
       expect { unnamed.matches issue }.to raise_error(ComicInfo::GrandComicsDatabase::HTTPError, message) { expect(it.status).to eq 403 }
     end
   end
+
+  describe '#issue' do
+    subject(:found) { grand_comics_database.issue match }
+
+    let(:match) { grand_comics_database.matches(issue).first }
+
+    it 'has everything the GCD knows' do
+      expect(found).to be_a ComicInfo::Issue
+      expect(found.series).to eq 'Saga'
+      expect(found.number).to eq '1'
+      expect(found.title).to eq 'Chapter One'
+      expect(found.year).to eq 2012
+      expect(found.month).to eq 3
+      expect(found.day).to eq(-1)
+      expect(found.publisher).to eq 'Image Comics Inc.'
+      expect(found.genres).to eq ['fantasy', 'science fiction']
+      expect(found.summary).to eq ''
+      expect(found.web_links).to eq ['https://www.comics.org/issue/911609/']
+    end
+
+    it 'gives credits to their roles' do
+      expect(found.writer).to eq 'Brian K. Vaughan'
+      expect(found.penciller).to eq 'Fiona Staples'
+      expect(found.inker).to eq 'Fiona Staples'
+      expect(found.colorist).to eq 'Fiona Staples'
+      expect(found.letterer).to eq 'Fonografiks, Fiona Staples'
+      expect(found.editor).to eq ''
+      expect(found.cover_artist).to eq 'Fiona Staples'
+      expect(found.characters).to eq %w[Alana Hazel Marko]
+    end
+
+    it "raises an error for a match whose ID isn't a number" do
+      not_a_number = ComicInfo::Match.new heading: 'Saga #1', id: 'saga-1', series: 'Saga'
+
+      message = 'The Grand Comics Database has no issue with the ID saga-1.'
+
+      expect { grand_comics_database.issue not_a_number }.to raise_error(ComicInfo::GrandComicsDatabase::InvalidIssueIDError, message) { expect(it.id).to eq 'saga-1' }
+    end
+
+    it 'raises an HTTP error for an issue the GCD has not got' do
+      unknown = ComicInfo::Match.new heading: 'Nothing #1', id: '1', series: 'Nothing'
+
+      expect { grand_comics_database.issue unknown }.to raise_error(ComicInfo::GrandComicsDatabase::HTTPError) { expect(it.status).to eq 404 }
+    end
+  end
 end

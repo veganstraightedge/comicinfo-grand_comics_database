@@ -21,6 +21,9 @@ module ComicInfo
         get('series', 'name', series, 'issue', number, 'year', year)[:results]
       end
 
+      # One issue, stories and all
+      def issue(id) = get 'issue', id
+
       private
 
       # Calls one API resource, its path in segments, each escaped on its own so a "/" in a series name stays in it
