@@ -1,4 +1,8 @@
 require 'comicinfo'
+require 'uri'
+require_relative 'grand_comics_database/client'
+require_relative 'grand_comics_database/errors'
+require_relative 'grand_comics_database/series_name'
 require_relative 'grand_comics_database/version'
 
 module ComicInfo
@@ -17,8 +21,7 @@ module ComicInfo
     # - user_agent: names the app, such as "MyApp/1.0"
     # - base_url: where the API is, for testing against a server of your own
     def initialize user_agent:, base_url: BASE_URL
-      @base_url   = base_url
-      @user_agent = user_agent
+      @client = Client.new(base_url:, user_agent:)
     end
 
     def name     = 'Grand Comics Database'
@@ -34,7 +37,48 @@ module ComicInfo
       'The Grand Comics Database needs a Series, a Number and a Year to search for.'
     end
 
+    # The issues with the issue's number in every series from its year whose name contains its series, best first.
+    #
+    # The GCD writes no cover date in its search results, only a publication date such as "March 2012",
+    # so matches are ranked by series name alone.
+    def matches issue
+      found   = client.find_issues number: issue.number, series: issue.series, year: issue.year
+      matches = found.filter_map { match_for it }
+
+      issue.rank matches
+    end
+
     private
+
+    attr_reader :client
+
+    # One issue from the search, as a match, or nil when its ID can't be read
+    def match_for found
+      id = issue_id found[:api_url]
+      return unless id
+
+      series_name = found[:series_name].to_s
+      descriptor  = found[:descriptor].to_s
+
+      Match.new details:  present(found[:publication_date]),
+                heading:  "#{series_name} ##{descriptor}",
+                id:       id.to_s,
+                number:   present(descriptor),
+                series:   SeriesName.new(series_name).name,
+                site_url: site_url(id)
+    end
+
+    # The ID at the end of an issue's API address, such as https://www.comics.org/api/issue/911609/?format=json
+    def issue_id api_url
+      last_segment = URI(api_url.to_s).path.split('/').last
+
+      Integer last_segment, 10, exception: false
+    rescue URI::InvalidURIError
+      nil
+    end
+
+    # The issue's page on the GCD's site
+    def site_url(id) = "https://www.comics.org/issue/#{id}/"
 
     # The text, trimmed, or nil when it's blank
     def present text

@@ -34,4 +34,36 @@ RSpec.describe ComicInfo::GrandComicsDatabase do
       expect(grand_comics_database.missing_details(blank)).to eq sentence
     end
   end
+
+  describe '#matches' do
+    it 'is the numbered issue in every series from the year, exact series names first' do
+      matches = grand_comics_database.matches issue
+
+      expect(matches.map(&:id)).to eq %w[911609 1015888 946634]
+      match = matches.first
+      expect(match).to be_a ComicInfo::Match
+      expect(match.heading).to eq 'Saga (2012 series) #1 [1st Printing]'
+      expect(match.series).to eq 'Saga'
+      expect(match.number).to eq '1 [1st Printing]'
+      expect(match.cover_date).to be_nil
+      expect(match.title).to be_nil
+      expect(match.details).to eq 'March 2012'
+      expect(match.site_url).to eq 'https://www.comics.org/issue/911609/'
+    end
+
+    it 'keeps a series name to one part of the path' do
+      slashed = ComicInfo.load fixture_path('spider-man_deadpool_1_2016.xml')
+
+      expect(grand_comics_database.matches(slashed)).to eq []
+    end
+
+    it 'raises an HTTP error when the GCD refuses the request' do
+      unnamed = described_class.new base_url:   RSpec.configuration.grand_comics_database_server.base_url,
+                                    user_agent: ''
+
+      message = 'The Grand Comics Database answered with HTTP status 403.'
+
+      expect { unnamed.matches issue }.to raise_error(ComicInfo::GrandComicsDatabase::HTTPError, message) { expect(it.status).to eq 403 }
+    end
+  end
 end
