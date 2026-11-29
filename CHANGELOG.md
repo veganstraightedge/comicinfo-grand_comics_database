@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
+### Added
+- `ComicInfo::GrandComicsDatabase#issue_at(url)`: the issue whose GCD page is a URL, such as one a person pasted, read with no search. It's `nil` for any other URL
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
