@@ -19,6 +19,9 @@ module ComicInfo
   class GrandComicsDatabase
     BASE_URL = 'https://www.comics.org/api/'.freeze
 
+    # The hosts of the GCD's issue pages
+    SITE_HOSTS = %w[comics.org www.comics.org].freeze
+
     # - user_agent: names the app, such as "MyApp/1.0"
     # - base_url: where the API is, for testing against a server of your own
     def initialize user_agent:, base_url: BASE_URL
@@ -54,14 +57,39 @@ module ComicInfo
       id = Integer match.id, 10, exception: false
       raise InvalidIssueIDError, match.id unless id
 
-      found = client.issue id
+      issue_with_id id
+    end
 
-      FoundIssue.new(id:, issue: found).to_issue
+    # Everything the GCD knows about the issue whose GCD page is url, such as
+    # https://www.comics.org/issue/911609/, as a ComicInfo::Issue, or nil for any other URL
+    def issue_at url
+      id = page_issue_id url
+      issue_with_id id if id
     end
 
     private
 
     attr_reader :client
+
+    # The issue with the GCD's id
+    def issue_with_id id
+      found = client.issue id
+
+      FoundIssue.new(id:, issue: found).to_issue
+    end
+
+    # The GCD's issue ID in an issue page's URL, comics.org/issue/ then the ID, or nil
+    def page_issue_id url
+      page = URI url.to_s
+      return unless SITE_HOSTS.include? page.host
+
+      path_parts = page.path.split('/').reject(&:empty?)
+      return unless path_parts.length == 2 && path_parts.first == 'issue'
+
+      Integer path_parts.last, 10, exception: false
+    rescue URI::InvalidURIError
+      nil
+    end
 
     # One issue from the search, as a match, or nil when its ID can't be read
     def match_for found
