@@ -111,4 +111,42 @@ RSpec.describe ComicInfo::GrandComicsDatabase do
       expect { grand_comics_database.issue unknown }.to raise_error(ComicInfo::GrandComicsDatabase::HTTPError) { expect(it.status).to eq 404 }
     end
   end
+
+  describe '#issue_at' do
+    it 'reads the issue from its GCD page' do
+      found = grand_comics_database.issue_at 'https://www.comics.org/issue/911609/'
+
+      expect(found).to be_a ComicInfo::Issue
+      expect(found.series).to eq 'Saga'
+      expect(found.number).to eq '1'
+      expect(found.title).to eq 'Chapter One'
+      expect(found.web_links).to eq ['https://www.comics.org/issue/911609/']
+    end
+
+    it 'reads an issue page without its slash or www' do
+      pages = [
+        'https://www.comics.org/issue/911609',
+        'https://comics.org/issue/911609/'
+      ]
+
+      pages.each do |page|
+        expect(grand_comics_database.issue_at(page).number).to eq('1'), page
+      end
+    end
+
+    it 'is nothing for a URL that is not a GCD issue page' do
+      pages = [
+        'https://www.comics.org/series/66296/',
+        'https://www.comics.org/issue/911609/cover/4/',
+        'https://www.comics.org/issue/saga/',
+        'https://www.comics.org/',
+        'https://example.org/issue/911609/',
+        'not a URL'
+      ]
+
+      pages.each do |page|
+        expect(grand_comics_database.issue_at(page)).to be_nil, page
+      end
+    end
+  end
 end
