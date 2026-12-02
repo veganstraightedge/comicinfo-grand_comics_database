@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `ComicInfo::GrandComicsDatabase.new(recorder:)`: an object answering `record(url:, body:)`, handed each response the GCD answers with, parsed, such as [comicinfo-local](https://github.com/veganstraightedge/comicinfo-local)'s recorder, to keep. Refused requests aren't handed to it
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

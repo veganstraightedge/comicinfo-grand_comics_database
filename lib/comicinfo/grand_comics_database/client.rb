@@ -9,8 +9,10 @@ module ComicInfo
     #
     # Results are the GCD's JSON, parsed with symbol keys. See https://www.comics.org/api/
     class Client
-      def initialize base_url:, user_agent:
+      # - recorder: answers record(url:, body:), and is handed each response, parsed, or nil
+      def initialize base_url:, user_agent:, recorder: nil
         @base_url   = base_url
+        @recorder   = recorder
         @user_agent = user_agent
       end
 
@@ -35,7 +37,10 @@ module ComicInfo
         response = Net::HTTP.get_response uri, 'User-Agent' => @user_agent
         raise HTTPError, response.code.to_i unless response.is_a? Net::HTTPOK
 
-        JSON.parse response.body, symbolize_names: true
+        body = JSON.parse response.body, symbolize_names: true
+        @recorder&.record(url: uri.to_s, body:)
+
+        body
       end
     end
   end
