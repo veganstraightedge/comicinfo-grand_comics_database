@@ -24,8 +24,9 @@ module ComicInfo
 
     # - user_agent: names the app, such as "MyApp/1.0"
     # - base_url: where the API is, for testing against a server of your own
-    def initialize user_agent:, base_url: BASE_URL
-      @client = Client.new(base_url:, user_agent:)
+    # - recorder: is handed each response the GCD answers with, such as comicinfo-local's, to keep
+    def initialize user_agent:, base_url: BASE_URL, recorder: nil
+      @client = Client.new(base_url:, recorder:, user_agent:)
     end
 
     def name     = 'Grand Comics Database'

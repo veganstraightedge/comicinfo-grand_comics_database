@@ -1,5 +1,6 @@
 require 'comicinfo/grand_comics_database'
 require_relative 'support/grand_comics_database_server'
+require_relative 'support/recorded_responses'
 
 # Paths to the files in spec/fixtures
 module FixtureHelpers
